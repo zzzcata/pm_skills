@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Bad request{% endblock %}
+{% block body %}
+<h1>Bad request</h1>
+<p class="page-lead">The request could not be understood.</p>
+<p><a href="{{ url_for('index') }}">Back to home</a></p>
+{% endblock %}

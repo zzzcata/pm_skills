@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block body %}
+<h1>Main categories</h1>
+<p class="page-lead">Choose a category to browse subcategories and knowledge entries.</p>
+<ul class="list card-list">
+  {% for c in categories %}
+  <li>
+    <a class="card card--link" href="{{ url_for('main_category', slug=c.slug) }}">{{ c.name }}</a>
+  </li>
+  {% else %}
+  <li class="card empty-hint">No categories yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

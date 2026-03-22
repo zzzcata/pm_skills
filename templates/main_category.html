@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ main.name }}{% endblock %}
+{% block body %}
+<nav class="breadcrumb"><a href="{{ url_for('index') }}">&larr; All categories</a></nav>
+<h1>{{ main.name }}</h1>
+<section class="sub-list-section" aria-labelledby="subs-heading">
+  <h2 id="subs-heading">Subcategories</h2>
+  <p class="page-lead">Tap a name to open and read entries. Use <strong>Manage</strong> only when you need to rename, reorder, or delete.</p>
+  <ul class="list">
+    {% for s in subcategories %}
+    <li class="card card--sub">
+      <a class="sub-browse" href="{{ url_for('subcategory', sub_id=s.id) }}">
+        <span class="sub-browse__name">{{ s.name }}</span>
+        <span class="sub-browse__meta">View entries</span>
+      </a>
+      <details class="sub-manage" id="manage-{{ s.id }}" aria-label="Manage subcategory {{ s.name }}">
+        <summary class="sub-manage__summary">Manage</summary>
+        <div class="sub-manage__body">
+          <form method="post" action="{{ url_for('rename_subcategory', sub_id=s.id) }}" class="form-rename">
+            <label for="rename-{{ s.id }}">Rename</label>
+            <div class="form-rename__row">
+              <input id="rename-{{ s.id }}" type="text" name="name" value="{{ s.name }}" autocomplete="off">
+              <button type="submit">Save name</button>
+            </div>
+          </form>
+          <div class="sub-manage__toolbar" role="group" aria-label="Reorder or delete {{ s.name }}">
+            <form method="post" action="{{ url_for('move_sub_up', sub_id=s.id) }}">
+              <button type="submit">Move up</button>
+            </form>
+            <form method="post" action="{{ url_for('move_sub_down', sub_id=s.id) }}">
+              <button type="submit">Move down</button>
+            </form>
+            <form method="post" action="{{ url_for('delete_subcategory', sub_id=s.id) }}" onsubmit="return confirm('Delete this subcategory and its entries?');">
+              <button type="submit" class="btn-danger">Delete</button>
+            </form>
+          </div>
+        </div>
+      </details>
+    </li>
+    {% else %}
+    <li class="card empty-hint">No subcategories yet. You can add one in the section below.</li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="section-add-sub" aria-labelledby="add-sub-heading">
+  <h2 id="add-sub-heading" class="section-add-sub__title">Add a subcategory</h2>
+  <p class="page-lead section-add-sub__hint">Optional — use this after you have explored what already exists.</p>
+  <form method="post" action="{{ url_for('create_subcategory', slug=main.slug) }}" class="form-add">
+    <div class="form-row">
+      <input type="text" name="name" placeholder="Name" required aria-label="New subcategory name">
+      <button type="submit" class="btn-primary">Add</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

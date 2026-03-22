@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }}{% endblock %}
+{% block body %}
+<nav class="breadcrumb"><a href="{{ url_for('subcategory', sub_id=entry.subcategory_id) }}">&larr; Back to list</a></nav>
+<h1>{{ entry.title }}</h1>
+{% if entry_tags %}
+<p class="tags">
+  {% for t in entry_tags %}
+  <span class="tag">{{ t.kind }}: {{ t.name }}</span>
+  {% endfor %}
+</p>
+{% endif %}
+{% if entry.link %}
+<p><a href="{{ entry.link }}" rel="noopener noreferrer">{{ entry.link }}</a></p>
+{% endif %}
+<div class="entry-prose" role="region" aria-label="Entry text">{{ entry.problem|markdown }}</div>
+<div class="entry-actions">
+  <a href="{{ url_for('entry_edit', entry_id=entry.id) }}">Edit entry</a>
+  <form method="post" action="{{ url_for('entry_delete', entry_id=entry.id) }}" onsubmit="return confirm('Delete this entry?');">
+    <button type="submit" class="btn-danger">Delete</button>
+  </form>
+</div>
+{% endblock %}

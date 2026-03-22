@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block body %}
+<h1>Search</h1>
+<p class="page-lead">Filter by text, category, subcategory, or tags.</p>
+<form method="get" action="{{ url_for('search') }}" class="search-form">
+  <p>
+    <label for="search-q">Text</label>
+    <input id="search-q" type="search" name="q" value="{{ q }}" placeholder="Title or content" autocomplete="off">
+  </p>
+  <p>
+    <label for="search-main">Main category</label>
+    <select id="search-main" name="main_id">
+      <option value="">Any</option>
+      {% for m in mains %}
+      <option value="{{ m.id }}" {% if request.args.get('main_id') == m.id|string %}selected{% endif %}>{{ m.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="search-sub">Subcategory</label>
+    <select id="search-sub" name="sub_id">
+      <option value="">Any</option>
+      {% for s in subs %}
+      <option value="{{ s.id }}" {% if request.args.get('sub_id') == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <fieldset class="tag-fieldset">
+    <legend>Tags (match any selected)</legend>
+    <div class="tag-grid">
+      {% for t in tags %}
+      <label class="tag-check">
+        <input type="checkbox" name="tag_id" value="{{ t.id }}"
+          {% if t.id|string in request.args.getlist('tag_id') %}checked{% endif %}>
+        <span>{{ t.kind }}: {{ t.name }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <p><button type="submit" class="btn-primary">Search</button></p>
+</form>
+<h2 class="section-title">Results</h2>
+<ul class="list">
+  {% for r in results %}
+  <li class="card">
+    <div class="entry-row">
+      <a href="{{ url_for('entry_view', entry_id=r.id) }}">{{ r.title }}</a>
+      <span class="muted result-meta">{{ r.main_category_name }} / {{ r.subcategory_name }}</span>
+    </div>
+  </li>
+  {% else %}
+  <li class="card empty-hint">No results.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

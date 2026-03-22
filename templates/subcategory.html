@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ sub.name }}{% endblock %}
+{% block body %}
+<nav class="breadcrumb"><a href="{{ url_for('main_category', slug=sub.main_slug) }}">&larr; {{ sub.main_name }}</a></nav>
+<h1>{{ sub.name }}</h1>
+<section class="entries-section" aria-labelledby="entries-heading">
+  <h2 id="entries-heading" class="entries-section__h">Entries</h2>
+  <p class="entries-section__hint">Open a row to read. Reorder with the arrows.</p>
+  <ul class="list list--entries">
+    {% for e in entries %}
+    <li class="list--entries__item">
+      <div class="entry-line">
+        <a class="entry-line__link" href="{{ url_for('entry_view', entry_id=e.id) }}">{{ e.title }}</a>
+        <div class="entry-line__aside">
+          {% if e.updated_at %}
+          <time class="entry-line__date" datetime="{{ e.updated_at.isoformat() }}">{{ e.updated_at.strftime('%Y-%m-%d') }}</time>
+          {% endif %}
+          <div class="entry-line__move" role="group" aria-label="Reorder {{ e.title }}">
+            <form method="post" action="{{ url_for('move_entry_up', entry_id=e.id) }}">
+              <button type="submit" class="btn-icon" aria-label="Move up" title="Move up">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('move_entry_down', entry_id=e.id) }}">
+              <button type="submit" class="btn-icon" aria-label="Move down" title="Move down">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </li>
+    {% else %}
+    <li class="list--entries__empty">No entries yet. Add one below.</li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="section-add-sub section-add-sub--minimal" aria-labelledby="add-entry-heading">
+  <h2 id="add-entry-heading" class="section-add-sub__title">Add an entry</h2>
+  <p class="section-add-sub__hint">New note in this subcategory.</p>
+  <p class="section-add-sub__action">
+    <a class="btn-inline" href="{{ url_for('entry_new') }}?subcategory_id={{ sub.id }}">New entry</a>
+  </p>
+</section>
+{% endblock %}

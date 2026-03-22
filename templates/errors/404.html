@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block body %}
+<h1>Not found</h1>
+<p class="page-lead">That page does not exist or was removed.</p>
+<p><a href="{{ url_for('index') }}">Back to home</a></p>
+{% endblock %}

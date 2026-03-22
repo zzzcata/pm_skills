@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}Edit{% else %}New entry{% endif %}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.20.0/dist/easymde.min.css" crossorigin="anonymous">
+{% endblock %}
+{% block body %}
+<h1>{% if entry %}Edit entry{% else %}New entry{% endif %}</h1>
+<p class="form-hint">Use the toolbar for Markdown (<code>##</code> headings, <code>-</code> lists, <code>**bold**</code>, links, tables, code fences).</p>
+<form id="entry-form" method="post" action="{% if entry %}{{ url_for('entry_edit', entry_id=entry.id) }}{% else %}{{ url_for('entry_new') }}{% endif %}">
+  {% if not entry %}
+  <input type="hidden" name="subcategory_id" value="{{ subcategory_id }}">
+  {% endif %}
+  <p>
+    <label for="field-title">Title</label>
+    <input id="field-title" type="text" name="title" required value="{{ entry.title if entry else '' }}">
+  </p>
+  <p class="easymde-field">
+    <label for="field-content">Content</label>
+    <textarea id="field-content" name="problem" rows="10">{{ entry.problem if entry else '' }}</textarea>
+  </p>
+  <p>
+    <label for="field-link">Link (optional)</label>
+    <input id="field-link" type="url" name="link" value="{{ entry.link or '' }}" inputmode="url" autocomplete="url">
+  </p>
+  <fieldset class="tag-fieldset">
+    <legend>Tags</legend>
+    {% set sel = selected_tag_ids if selected_tag_ids is defined else [] %}
+    <div class="tag-grid">
+      {% for t in tags %}
+      <label class="tag-check">
+        <input type="checkbox" name="tag_id" value="{{ t.id }}" {% if t.id in sel %}checked{% endif %}>
+        <span>{{ t.kind }}: {{ t.name }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <p><button type="submit" class="btn-primary">Save</button></p>
+</form>
+{% if entry %}
+<p><a href="{{ url_for('entry_view', entry_id=entry.id) }}">Cancel</a></p>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/easymde@2.20.0/dist/easymde.min.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var form = document.getElementById("entry-form");
+  var contentEl = document.getElementById("field-content");
+  if (!form || !contentEl || typeof EasyMDE === "undefined") return;
+
+  var editor = new EasyMDE({
+    element: contentEl,
+    autoDownloadFontAwesome: true,
+    spellChecker: false,
+    status: ["lines", "words"],
+    minHeight: "200px",
+    maxHeight: "560px",
+  });
+
+  form.addEventListener("submit", function () {
+    contentEl.value = editor.value();
+  });
+})();
+</script>
+{% endblock %}

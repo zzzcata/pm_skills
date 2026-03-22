@@ -1,0 +1,12 @@
+Template outline (this repo)
+
+base.html       — layout, nav links, loads static/style.css
+index.html      — list main categories (read-only)
+main_category.html — subcategories: add, rename, move up/down, delete; link into subcategory
+subcategory.html   — list entries; link to new entry
+entry_view.html    — show one entry + tags; edit / delete
+entry_form.html    — create or edit entry + tag checkboxes
+search.html        — GET form (q, main_id, sub_id, tag_id[]) + result list
+errors/400.html    — bad request
+errors/404.html    — not found
+errors/500.html    — server error
