@@ -1,0 +1,9 @@
+Add tag management UI, target group tags, and UX improvements
+
+- Add /tags page with per-kind listing, inline rename, delete, and add form
+- Add target_group tag kind with migration script seeding 5 audience tags
+- Fix tag kind display labels in entry view and form (underscores replaced, title-cased)
+- Remove subcategory list screen; breadcrumb and delete now redirect to main category
+- Fix manage panel hidden bug (display:flex was overriding the hidden attribute)
+- Redesign main category page with collapsible entry lists and per-subcategory Add entry button
+- Add Tags link to primary nav

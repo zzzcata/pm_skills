@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ entry.title }}{% endblock %}
 {% block body %}
-<nav class="breadcrumb"><a href="{{ url_for('subcategory', sub_id=entry.subcategory_id) }}">&larr; Back to list</a></nav>
+<nav class="breadcrumb"><a href="{{ url_for('main_category', slug=entry.main_slug) }}">&larr; {{ entry.sub_name }}</a></nav>
 <h1>{{ entry.title }}</h1>
 {% if entry_tags %}
 <p class="tags">
   {% for t in entry_tags %}
-  <span class="tag">{{ t.kind }}: {{ t.name }}</span>
+  <span class="tag">{{ t.kind | replace('_', ' ') | title }}: {{ t.name }}</span>
   {% endfor %}
 </p>
 {% endif %}

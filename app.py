@@ -2,6 +2,7 @@ import os
 
 import bleach
 import markdown
+import psycopg2.errors
 from dotenv import load_dotenv
 from markupsafe import Markup
 
@@ -122,7 +123,26 @@ def main_category(slug):
             (main["id"],),
         )
         subs = cur.fetchall()
-    return render_template("main_category.html", main=main, subcategories=subs)
+        entries_by_sub = {}
+        cur.execute(
+            """
+            SELECT e.id, e.title, e.subcategory_id
+            FROM knowledge_entry e
+            JOIN subcategory s ON s.id = e.subcategory_id
+            WHERE s.main_category_id = %s
+            ORDER BY e.subcategory_id, e.sort_order ASC
+            """,
+            (main["id"],),
+        )
+        for row in cur.fetchall():
+            sid = str(row["subcategory_id"])
+            entries_by_sub.setdefault(sid, []).append(row)
+    return render_template(
+        "main_category.html",
+        main=main,
+        subcategories=subs,
+        entries_by_sub=entries_by_sub,
+    )
 
 @app.post("/main/<slug>/subcategory")
 def create_subcategory(slug):
@@ -374,6 +394,67 @@ def _all_tags():
         cur.execute("SELECT id, name, kind FROM tag ORDER BY kind, name")
         return cur.fetchall()
 
+@app.route("/tags")
+def tags_list():
+    with dict_cursor() as cur:
+        cur.execute(
+            """
+            SELECT t.id, t.name, t.kind,
+                   COUNT(j.knowledge_entry_id) AS entry_count
+            FROM tag t
+            LEFT JOIN knowledge_entry_tag j ON j.tag_id = t.id
+            GROUP BY t.id, t.name, t.kind
+            ORDER BY t.kind, t.name
+            """
+        )
+        tags = cur.fetchall()
+    error = request.args.get("error")
+    return render_template("tags.html", tags=tags, error=error)
+
+@app.post("/tags/new")
+def tag_new():
+    name = request.form.get("name", "").strip()
+    kind = request.form.get("kind", "").strip()
+    if not name or kind not in ("thematic", "situative", "target_group"):
+        return redirect(url_for("tags_list"))
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO tag (name, kind) VALUES (%s, %s)",
+                (name, kind),
+            )
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback()
+    return redirect(url_for("tags_list"))
+
+@app.post("/tags/<tag_id>/rename")
+def tag_rename(tag_id):
+    name = request.form.get("name", "").strip()
+    if not name:
+        return redirect(url_for("tags_list"))
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE tag SET name = %s WHERE id = %s", (name, tag_id))
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback()
+    return redirect(url_for("tags_list"))
+
+@app.post("/tags/<tag_id>/delete")
+def tag_delete(tag_id):
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM tag WHERE id = %s", (tag_id,))
+        conn.commit()
+    except psycopg2.errors.ForeignKeyViolation:
+        conn.rollback()
+        return redirect(url_for("tags_list", error="in_use"))
+    return redirect(url_for("tags_list"))
+
 @app.post("/subcategory/<sub_id>/rename")
 def rename_subcategory(sub_id):
     name = request.form.get("name", "").strip()
@@ -554,19 +635,25 @@ def entry_edit(entry_id):
 @app.post("/entry/<entry_id>/delete")
 def entry_delete(entry_id):
     conn = get_db()
-    sub_id = None
+    main_slug = None
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT subcategory_id FROM knowledge_entry WHERE id = %s",
+            """
+            SELECT mc.slug
+            FROM knowledge_entry e
+            JOIN subcategory s ON s.id = e.subcategory_id
+            JOIN main_category mc ON mc.id = s.main_category_id
+            WHERE e.id = %s
+            """,
             (entry_id,),
         )
         row = cur.fetchone()
         if row:
-            sub_id = row[0]
+            main_slug = row[0]
         cur.execute("DELETE FROM knowledge_entry WHERE id = %s", (entry_id,))
     conn.commit()
-    if sub_id:
-        return redirect(url_for("subcategory", sub_id=sub_id))
+    if main_slug:
+        return redirect(url_for("main_category", slug=main_slug))
     return redirect(url_for("index"))
 
 @app.errorhandler(400)

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Tags{% endblock %}
+{% block body %}
+<h1>Tags</h1>
+<p class="page-lead">Tags help categorise entries across three kinds: <strong>thematic</strong> (topic area), <strong>situative</strong> (context or scenario), and <strong>target group</strong> (audience).</p>
+
+{% if error == 'in_use' %}
+<p class="tag-error">This tag is used by one or more entries and cannot be deleted. Remove it from all entries first.</p>
+{% endif %}
+
+{% set thematic = tags | selectattr('kind', 'equalto', 'thematic') | list %}
+{% set situative = tags | selectattr('kind', 'equalto', 'situative') | list %}
+{% set target_group = tags | selectattr('kind', 'equalto', 'target_group') | list %}
+
+{% for group_name, group_tags in [('Thematic', thematic), ('Situative', situative), ('Target Group', target_group)] %}
+{% set group_id = group_name | lower | replace(' ', '-') %}
+<section class="tag-group" aria-labelledby="tg-{{ group_id }}">
+  <h2 id="tg-{{ group_id }}" class="tag-group__heading">{{ group_name }}</h2>
+  {% if group_tags %}
+  <ul class="tag-list">
+    {% for t in group_tags %}
+    <li class="tag-row">
+      <form method="post" action="{{ url_for('tag_rename', tag_id=t.id) }}" class="tag-row__rename form-rename">
+        <div class="form-rename__row">
+          <input type="text" name="name" value="{{ t.name }}" aria-label="Rename {{ t.name }}" autocomplete="off">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <span class="tag-row__count muted">{{ t.entry_count }} {{ 'entry' if t.entry_count == 1 else 'entries' }}</span>
+      <form method="post" action="{{ url_for('tag_delete', tag_id=t.id) }}" class="tag-row__del" onsubmit="return confirm('Delete tag \'{{ t.name }}\'?');">
+        <button type="submit" class="btn-danger btn-sm" {% if t.entry_count > 0 %}disabled title="Remove this tag from all entries before deleting"{% endif %}>Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No {{ group_name | lower }} tags yet.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="section-add-sub" aria-labelledby="add-tag-heading">
+  <h2 id="add-tag-heading" class="section-add-sub__title">Add a tag</h2>
+  <form method="post" action="{{ url_for('tag_new') }}" class="form-add-tag">
+    <div class="form-add-tag__row">
+      <input type="text" name="name" placeholder="Tag name…" required aria-label="Tag name">
+      <select name="kind" aria-label="Tag kind">
+        <option value="thematic">Thematic</option>
+        <option value="situative">Situative</option>
+        <option value="target_group">Target Group</option>
+      </select>
+      <button type="submit" class="btn-primary">Add</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

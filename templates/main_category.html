@@ -3,53 +3,116 @@
 {% block body %}
 <nav class="breadcrumb"><a href="{{ url_for('index') }}">&larr; All categories</a></nav>
 <h1>{{ main.name }}</h1>
+<p class="mc-lead page-lead">Browse subcategories and entries below</p>
 <section class="sub-list-section" aria-labelledby="subs-heading">
-  <h2 id="subs-heading">Subcategories</h2>
-  <p class="page-lead">Tap a name to open and read entries. Use <strong>Manage</strong> only when you need to rename, reorder, or delete.</p>
-  <ul class="list">
+  <h2 id="subs-heading" class="mc-section-label">Subcategories</h2>
+  <ul class="mc-list">
     {% for s in subcategories %}
-    <li class="card card--sub">
-      <a class="sub-browse" href="{{ url_for('subcategory', sub_id=s.id) }}">
-        <span class="sub-browse__name">{{ s.name }}</span>
-        <span class="sub-browse__meta">View entries</span>
-      </a>
-      <details class="sub-manage" id="manage-{{ s.id }}" aria-label="Manage subcategory {{ s.name }}">
-        <summary class="sub-manage__summary">Manage</summary>
-        <div class="sub-manage__body">
-          <form method="post" action="{{ url_for('rename_subcategory', sub_id=s.id) }}" class="form-rename">
-            <label for="rename-{{ s.id }}">Rename</label>
-            <div class="form-rename__row">
-              <input id="rename-{{ s.id }}" type="text" name="name" value="{{ s.name }}" autocomplete="off">
-              <button type="submit">Save name</button>
-            </div>
-          </form>
-          <div class="sub-manage__toolbar" role="group" aria-label="Reorder or delete {{ s.name }}">
-            <form method="post" action="{{ url_for('move_sub_up', sub_id=s.id) }}">
-              <button type="submit">Move up</button>
-            </form>
-            <form method="post" action="{{ url_for('move_sub_down', sub_id=s.id) }}">
-              <button type="submit">Move down</button>
-            </form>
-            <form method="post" action="{{ url_for('delete_subcategory', sub_id=s.id) }}" onsubmit="return confirm('Delete this subcategory and its entries?');">
-              <button type="submit" class="btn-danger">Delete</button>
-            </form>
-          </div>
+    {% set entries = entries_by_sub.get(s.id|string, []) %}
+    {% set ecnt = entries|length %}
+    <li class="mc-card">
+      <div class="mc-row">
+        <div class="mc-row__main">
+          <span class="mc-row__icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <span class="mc-row__info">
+            <span class="mc-row__name">{{ s.name }}</span>
+            <span class="mc-row__count">{{ ecnt }} {{ 'entry' if ecnt == 1 else 'entries' }}</span>
+          </span>
         </div>
-      </details>
+        <div class="mc-row__actions">
+          <button type="button" class="btn-icon mc-pencil" data-panel="mc-manage-{{ s.id }}" aria-label="Manage {{ s.name }}" title="Rename, reorder or delete">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          {% if ecnt > 0 %}
+          <button type="button" class="btn-icon mc-chevron-btn" data-target="mc-body-{{ s.id }}" aria-expanded="{{ 'true' if ecnt < 6 else 'false' }}" aria-label="Toggle entries" title="Toggle entries">
+            <svg class="mc-chevron-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      <div class="mc-card-body" id="mc-body-{{ s.id }}"{% if ecnt >= 6 %} hidden{% endif %}>
+        {% if ecnt > 0 %}
+        <ul class="mc-elist">
+          {% for e in entries %}
+          <li class="mc-elist__item">
+            <a class="mc-elist__link" href="{{ url_for('entry_view', entry_id=e.id) }}">{{ e.title }}</a>
+            <svg class="mc-elist__arrow" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="mc-card-footer">
+          <a class="mc-add-btn" href="{{ url_for('entry_new') }}?subcategory_id={{ s.id }}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add entry
+          </a>
+        </div>
+      </div>
+      <div class="mc-manage-panel" id="mc-manage-{{ s.id }}" hidden>
+        <form method="post" action="{{ url_for('rename_subcategory', sub_id=s.id) }}" class="form-rename">
+          <label for="rename-{{ s.id }}">Rename</label>
+          <div class="form-rename__row">
+            <input id="rename-{{ s.id }}" type="text" name="name" value="{{ s.name }}" autocomplete="off">
+            <button type="submit">Save</button>
+          </div>
+        </form>
+        <div class="sub-manage__toolbar" role="group" aria-label="Reorder or delete {{ s.name }}">
+          <form method="post" action="{{ url_for('move_sub_up', sub_id=s.id) }}">
+            <button type="submit">Move up</button>
+          </form>
+          <form method="post" action="{{ url_for('move_sub_down', sub_id=s.id) }}">
+            <button type="submit">Move down</button>
+          </form>
+          <form method="post" action="{{ url_for('delete_subcategory', sub_id=s.id) }}" onsubmit="return confirm('Delete this subcategory and its entries?');">
+            <button type="submit" class="btn-danger">Delete</button>
+          </form>
+        </div>
+      </div>
     </li>
     {% else %}
-    <li class="card empty-hint">No subcategories yet. You can add one in the section below.</li>
+    <li class="mc-card mc-card--empty">No subcategories yet. You can add one below.</li>
     {% endfor %}
   </ul>
 </section>
 <section class="section-add-sub" aria-labelledby="add-sub-heading">
   <h2 id="add-sub-heading" class="section-add-sub__title">Add a subcategory</h2>
-  <p class="page-lead section-add-sub__hint">Optional — use this after you have explored what already exists.</p>
+  <p class="page-lead section-add-sub__hint">Explore what already exists before adding a new one.</p>
   <form method="post" action="{{ url_for('create_subcategory', slug=main.slug) }}" class="form-add">
     <div class="form-row">
-      <input type="text" name="name" placeholder="Name" required aria-label="New subcategory name">
+      <input type="text" name="name" placeholder="Subcategory name…" required aria-label="New subcategory name">
       <button type="submit" class="btn-primary">Add</button>
     </div>
   </form>
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  document.querySelectorAll('.mc-pencil').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var panel = document.getElementById(this.dataset.panel);
+      if (!panel) return;
+      var wasHidden = panel.hidden;
+      document.querySelectorAll('.mc-manage-panel').forEach(function (p) { p.hidden = true; });
+      document.querySelectorAll('.mc-pencil').forEach(function (b) { b.classList.remove('is-active'); });
+      if (wasHidden) {
+        panel.hidden = false;
+        this.classList.add('is-active');
+      }
+    });
+  });
+
+  document.querySelectorAll('.mc-chevron-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = document.getElementById(this.dataset.target);
+      if (!target) return;
+      var expanded = this.getAttribute('aria-expanded') === 'true';
+      target.hidden = expanded;
+      this.setAttribute('aria-expanded', String(!expanded));
+    });
+  });
+})();
+</script>
 {% endblock %}
